@@ -34,7 +34,7 @@ public class FilterService extends AbstractFilterService {
     private static final List<EquipmentType> EQUIPMENT_TYPES = List.of(EquipmentType.LINE, EquipmentType.TWO_WINDINGS_TRANSFORMER,
         EquipmentType.THREE_WINDINGS_TRANSFORMER, EquipmentType.BATTERY, EquipmentType.GENERATOR, EquipmentType.LOAD,
         EquipmentType.SHUNT_COMPENSATOR, EquipmentType.STATIC_VAR_COMPENSATOR, EquipmentType.BOUNDARY_LINE,
-        EquipmentType.HVDC_LINE, EquipmentType.VSC_CONVERTER_STATION, EquipmentType.BUSBAR_SECTION);
+        EquipmentType.HVDC_LINE, EquipmentType.VSC_CONVERTER_STATION, EquipmentType.BUSBAR_SECTION, EquipmentType.SWITCH);
 
     private static final String COLUMN = ContingencyEntity.Fields.contingencyElements + FIELD_SEPARATOR + ContingencyElementEmbeddable.Fields.elementId;
 
