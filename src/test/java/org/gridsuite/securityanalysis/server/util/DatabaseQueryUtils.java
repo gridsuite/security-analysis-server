@@ -6,7 +6,7 @@
  */
 package org.gridsuite.securityanalysis.server.util;
 
-import static com.vladmihalcea.sql.SQLStatementCountValidator.*;
+import static io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator.*;
 
 public final class DatabaseQueryUtils {
 
@@ -14,7 +14,7 @@ public final class DatabaseQueryUtils {
         throw new IllegalStateException("Not implemented exception");
     }
 
-    public static void assertRequestsCount(long select, long insert, long update, long delete) {
+    public static void assertRequestsCount(int select, int insert, int update, int delete) {
         assertSelectCount(select);
         assertInsertCount(insert);
         assertUpdateCount(update);
