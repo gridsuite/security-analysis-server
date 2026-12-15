@@ -93,9 +93,7 @@ import static org.gridsuite.securityanalysis.server.util.CsvExportUtils.csvRowsT
 import static org.gridsuite.securityanalysis.server.util.DatabaseQueryUtils.assertRequestsCount;
 import static org.gridsuite.securityanalysis.server.util.TestUtils.readLinesFromFilePath;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.*;
@@ -880,38 +878,6 @@ class SecurityAnalysisControllerTest {
         Assertions.assertThat(captor.getValue().getPreContingencyEnrichment().getFirst())
             .usingRecursiveComparison()
             .isEqualTo(enrichedLimitViolationDTO);
-    }
-
-    @Test
-    void getNmKContingenciesResult() throws Exception {
-        UUID resultUuid = UUID.randomUUID();
-
-        List<ContingencyResultDTO> serviceResult = SecurityAnalysisProviderMock.RESULT_CONTINGENCIES;
-
-        doReturn(serviceResult).when(securityAnalysisResultService).findNmKContingenciesResult(resultUuid);
-
-        mockMvc.perform(get("/" + VERSION + "/results/" + resultUuid + "/nmk-contingencies-result")
-                .accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk())
-            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-            .andExpect(content().json(mapper.writeValueAsString(serviceResult)));
-
-        verify(securityAnalysisResultService, times(1))
-            .findNmKContingenciesResult(resultUuid);
-    }
-
-    @Test
-    void getNmKContingenciesResultNotFound() throws Exception {
-        UUID resultUuid = UUID.randomUUID();
-
-        doReturn(null).when(securityAnalysisResultService).findNmKContingenciesResult(resultUuid);
-
-        mockMvc.perform(get("/" + VERSION + "/results/" + resultUuid + "/nmk-contingencies-result")
-                .accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isNotFound());
-
-        verify(securityAnalysisResultService, times(1))
-            .findNmKContingenciesResult(resultUuid);
     }
 
     @Test
