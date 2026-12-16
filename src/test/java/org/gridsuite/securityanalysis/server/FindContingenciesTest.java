@@ -54,8 +54,8 @@ import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
-import static com.vladmihalcea.sql.SQLStatementCountValidator.assertSelectCount;
-import static com.vladmihalcea.sql.SQLStatementCountValidator.reset;
+import static io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator.assertSelectCount;
+import static io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator.reset;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.gridsuite.computation.error.ComputationBusinessErrorCode.INVALID_SORT_FORMAT;
 import static org.gridsuite.securityanalysis.server.SecurityAnalysisProviderMock.*;
