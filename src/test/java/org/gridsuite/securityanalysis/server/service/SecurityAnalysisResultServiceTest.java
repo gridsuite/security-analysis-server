@@ -19,7 +19,7 @@ import com.powsybl.security.SecurityAnalysisResult;
 import com.powsybl.security.results.ConnectivityResult;
 import com.powsybl.security.results.NetworkResult;
 import com.powsybl.security.results.PostContingencyResult;
-import com.vladmihalcea.sql.SQLStatementCountValidator;
+import io.hypersistence.utils.jdbc.validator.SQLStatementCountValidator;
 import org.gridsuite.computation.dto.ResourceFilterDTO;
 import org.gridsuite.computation.dto.securityanalysis.EnrichedSecurityAnalysisResultDTO;
 import org.gridsuite.computation.dto.securityanalysis.LimitViolationEnrichmentDTO;
