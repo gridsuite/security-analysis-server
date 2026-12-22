@@ -10,7 +10,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.powsybl.iidm.network.ThreeSides;
 import org.gridsuite.computation.dto.ResourceFilterDTO;
-import org.gridsuite.computation.utils.SecurityAnalysisEnricher;
+import org.gridsuite.computation.securityanalysis.SecurityAnalysisPostprocessor;
 import org.gridsuite.computation.utils.SpecificationUtils;
 import org.gridsuite.securityanalysis.server.dto.*;
 import org.gridsuite.securityanalysis.server.entities.*;
@@ -55,7 +55,7 @@ class FindPreContingencyLimitViolationTest {
     @BeforeAll
     void setUp() {
         // network store service mocking
-        resultEntity = SecurityAnalysisResultEntity.toEntity(UUID.randomUUID(), SecurityAnalysisEnricher.enrich(PRECONTINGENCY_RESULT, getNetwork()), SecurityAnalysisStatus.CONVERGED);
+        resultEntity = SecurityAnalysisResultEntity.toEntity(UUID.randomUUID(), SecurityAnalysisPostprocessor.process(PRECONTINGENCY_RESULT, getNetwork()), SecurityAnalysisStatus.CONVERGED);
         securityAnalysisResultRepository.save(resultEntity);
     }
 

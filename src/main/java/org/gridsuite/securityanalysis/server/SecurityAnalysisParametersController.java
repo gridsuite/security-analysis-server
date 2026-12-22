@@ -11,7 +11,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.gridsuite.securityanalysis.server.dto.parameters.LimitReductionsByVoltageLevel;
+import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
+import org.gridsuite.computation.dto.securityanalysis.PreparedSecurityAnalysisParameters;
 import org.gridsuite.securityanalysis.server.dto.parameters.SecurityAnalysisParametersValues;
 import org.gridsuite.securityanalysis.server.service.SecurityAnalysisParametersService;
 import org.springframework.http.MediaType;
@@ -74,6 +75,17 @@ public class SecurityAnalysisParametersController {
         return parametersService.getParameters(parametersUuid)
                 .map(parametersValues -> ResponseEntity.ok().body(parametersValues))
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping(value = "/prepared", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Get calculation ready parameters")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Prepared parameters were returned"),
+        @ApiResponse(responseCode = "404", description = "Parameters were not found")})
+    public ResponseEntity<PreparedSecurityAnalysisParameters> getPreparedParameters(
+            @Parameter(description = "security analysis parameters UUID") @RequestParam(name = "securityAnalysisParametersUuid", required = false) UUID securityAnalysisParametersUuid,
+            @Parameter(description = "loadflow parameters UUID") @RequestParam(name = "loadFlowParametersUuid") UUID loadFlowParametersUuid) {
+        return ResponseEntity.of(parametersService.getPreparedParameters(securityAnalysisParametersUuid, loadFlowParametersUuid));
     }
 
     @GetMapping(value = "/{uuid}/provider", produces = MediaType.APPLICATION_JSON_VALUE)

@@ -33,11 +33,11 @@ import org.gridsuite.computation.dto.GlobalFilter;
 import org.gridsuite.computation.dto.ResourceFilterDTO;
 import org.gridsuite.computation.dto.securityanalysis.EnrichedSecurityAnalysisResultDTO;
 import org.gridsuite.computation.dto.securityanalysis.LimitViolationEnrichmentDTO;
+import org.gridsuite.computation.securityanalysis.SecurityAnalysisPostprocessor;
 import org.gridsuite.computation.service.AbstractFilterService;
 import org.gridsuite.computation.service.ReportService;
 import org.gridsuite.computation.service.UuidGeneratorService;
 import org.gridsuite.computation.utils.ComputationResultUtils;
-import org.gridsuite.computation.utils.SecurityAnalysisEnricher;
 import org.gridsuite.computation.utils.SpecificationUtils;
 import org.gridsuite.securityanalysis.server.dto.*;
 import org.gridsuite.securityanalysis.server.entities.AbstractLimitViolationEntity;
@@ -847,7 +847,7 @@ class SecurityAnalysisControllerTest {
             .acceptableDuration(3600)
             .upcomingAcceptableDuration(ComputationResultUtils.calculateUpcomingOverloadDuration(violation))
             .build();
-        EnrichedSecurityAnalysisResultDTO defaultEnrichment = SecurityAnalysisEnricher.enrich(securityAnalysisResult, SecurityAnalysisProviderMock.getNetwork());
+        EnrichedSecurityAnalysisResultDTO defaultEnrichment = SecurityAnalysisPostprocessor.process(securityAnalysisResult, SecurityAnalysisProviderMock.getNetwork());
         List<LimitViolationEnrichmentDTO> preContingencyEnrichment = new ArrayList<>(defaultEnrichment.getPreContingencyEnrichment());
         preContingencyEnrichment.set(0, enrichedLimitViolationDTO);
         EnrichedSecurityAnalysisResultDTO enrichedResult = EnrichedSecurityAnalysisResultDTO.builder()

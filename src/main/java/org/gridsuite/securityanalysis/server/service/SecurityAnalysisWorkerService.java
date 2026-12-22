@@ -10,14 +10,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.powsybl.commons.report.ReportNode;
 import com.powsybl.commons.report.TypedValue;
 import com.powsybl.contingency.Contingency;
-import com.powsybl.contingency.violations.LimitViolationFilter;
-import com.powsybl.iidm.criteria.AtLeastOneNominalVoltageCriterion;
-import com.powsybl.iidm.criteria.IdentifiableCriterion;
-import com.powsybl.iidm.criteria.VoltageInterval;
-import com.powsybl.iidm.criteria.duration.IntervalTemporaryDurationCriterion;
-import com.powsybl.iidm.criteria.duration.LimitDurationCriterion;
-import com.powsybl.iidm.criteria.duration.PermanentDurationCriterion;
-import com.powsybl.iidm.network.LimitType;
 import com.powsybl.iidm.network.Network;
 import com.powsybl.iidm.network.NetworkFactory;
 import com.powsybl.iidm.network.VariantManagerConstants;
@@ -28,13 +20,13 @@ import com.powsybl.network.store.client.PreloadingStrategy;
 import com.powsybl.security.*;
 import com.powsybl.security.limitreduction.LimitReduction;
 import com.powsybl.ws.commons.error.PowsyblWsProblemDetail;
+import org.gridsuite.computation.securityanalysis.SecurityAnalysisPostprocessor;
+import org.gridsuite.computation.securityanalysis.SecurityAnalysisPreprocessor;
 import org.gridsuite.computation.service.*;
-import org.gridsuite.computation.utils.SecurityAnalysisEnricher;
 import org.gridsuite.securityanalysis.server.PropertyServerNameProvider;
 import org.gridsuite.securityanalysis.server.dto.ContingencyInfos;
 import org.gridsuite.securityanalysis.server.dto.SecurityAnalysisParametersDTO;
 import org.gridsuite.securityanalysis.server.dto.SecurityAnalysisStatus;
-import org.gridsuite.securityanalysis.server.dto.parameters.LimitReductionsByVoltageLevel;
 import org.gridsuite.securityanalysis.server.error.AllContingencyListMissingException;
 import org.gridsuite.securityanalysis.server.error.SecurityAnalysisBusinessErrorCode;
 import org.gridsuite.securityanalysis.server.error.SecurityAnalysisException;
@@ -112,24 +104,20 @@ public class SecurityAnalysisWorkerService extends AbstractWorkerService<Securit
 
     @Override
     protected CompletableFuture<SecurityAnalysisResult> getCompletableFuture(SecurityAnalysisRunContext runContext, String provider, UUID resultUuid) {
-        if (runContext.getContingencies().stream().allMatch(contingencyInfos -> contingencyInfos.getContingency() == null)) {
+        List<Contingency> contingencies = SecurityAnalysisPreprocessor.filterContingencies(runContext.getContingencies().stream()
+                .map(ContingencyInfos::getContingency).toList());
+        if (contingencies.isEmpty()) {
             return CompletableFuture.completedFuture(
                     new SecurityAnalysisResult(new LimitViolationsResult(Collections.emptyList()), NO_CALCULATION, Collections.emptyList()));
         }
         SecurityAnalysis.Runner securityAnalysisRunner = securityAnalysisFactorySupplier.apply(provider);
         String variantId = runContext.getVariantId() != null ? runContext.getVariantId() : VariantManagerConstants.INITIAL_VARIANT_ID;
 
-        List<Contingency> contingencies = runContext.getContingencies().stream()
-                .map(ContingencyInfos::getContingency)
-                .filter(Objects::nonNull)
-                .toList();
         List<LimitReduction> limitReductions = createLimitReductions(runContext);
 
-        SecurityAnalysisRunParameters runParameters = new SecurityAnalysisRunParameters()
-                .setSecurityAnalysisParameters(runContext.getParameters().securityAnalysisParameters())
+        SecurityAnalysisRunParameters runParameters = SecurityAnalysisPreprocessor.prepareRunParameters(
+                runContext.getParameters().securityAnalysisParameters(), limitReductions)
                 .setComputationManager(executionService.getComputationManager())
-                .setFilter(LimitViolationFilter.load())
-                .setLimitReductions(limitReductions)
                 .setReportNode(runContext.getReportNode());
 
         Network network = "OpenLoadFlow".equals(runContext.getProvider()) ? runContext.getInMemoryNetwork() : runContext.getNetwork();
@@ -143,34 +131,8 @@ public class SecurityAnalysisWorkerService extends AbstractWorkerService<Securit
     }
 
     private List<LimitReduction> createLimitReductions(SecurityAnalysisRunContext runContext) {
-        List<LimitReduction> limitReductions = new ArrayList<>(limitReductionService.getVoltageLevels().size() * limitReductionService.getLimitDurations().size());
-
-        limitReductionService.createLimitReductions(runContext.getParameters().limitReductions()).forEach(limitReduction -> {
-            LimitReductionsByVoltageLevel.VoltageLevel voltageLevel = limitReduction.getVoltageLevel();
-            IdentifiableCriterion voltageLevelCriterion = new IdentifiableCriterion(new AtLeastOneNominalVoltageCriterion(VoltageInterval.between(voltageLevel.getLowBound(),
-                    voltageLevel.getHighBound(), false, true)));
-            limitReductions.add(createLimitReduction(voltageLevelCriterion, new PermanentDurationCriterion(), limitReduction.getPermanentLimitReduction()));
-            limitReduction.getTemporaryLimitReductions().forEach(temporaryLimitReduction -> {
-                LimitDurationCriterion limitDurationCriterion;
-                LimitReductionsByVoltageLevel.LimitDuration limitDuration = temporaryLimitReduction.getLimitDuration();
-                if (limitDuration.getHighBound() != null) {
-                    limitDurationCriterion = IntervalTemporaryDurationCriterion.between(limitDuration.getLowBound(), limitDuration.getHighBound(), limitDuration.isLowClosed(),
-                            limitDuration.isHighClosed());
-                } else {
-                    limitDurationCriterion = IntervalTemporaryDurationCriterion.greaterThan(limitDuration.getLowBound(), limitDuration.isLowClosed());
-                }
-                limitReductions.add(createLimitReduction(voltageLevelCriterion, limitDurationCriterion, temporaryLimitReduction.getReduction()));
-            });
-        });
-
-        return limitReductions;
-    }
-
-    private LimitReduction createLimitReduction(IdentifiableCriterion voltageLevelCriterion, LimitDurationCriterion limitDurationCriterion, double value) {
-        return LimitReduction.builder(LimitType.CURRENT, value)
-                .withNetworkElementCriteria(voltageLevelCriterion)
-                .withLimitDurationCriteria(limitDurationCriterion)
-                .build();
+        return SecurityAnalysisPreprocessor.createLimitReductions(
+                limitReductionService.createLimitReductions(runContext.getParameters().limitReductions()));
     }
 
     @Override
@@ -190,7 +152,8 @@ public class SecurityAnalysisWorkerService extends AbstractWorkerService<Securit
                             actionsService.getContingencyList(runContext.getParameters().contingencyListUuids(), runContext.getNetworkUuid(), runContext.getVariantId())
             );
             runContext.setContingencies(contingencies);
-            if (contingencies != null && contingencies.stream().allMatch(contingencyInfos -> contingencyInfos.getContingency() == null)) {
+            if (contingencies != null && SecurityAnalysisPreprocessor.filterContingencies(contingencies.stream()
+                    .map(ContingencyInfos::getContingency).toList()).isEmpty()) {
                 logNoContingencies(runContext);
                 return;
             }
@@ -239,6 +202,9 @@ public class SecurityAnalysisWorkerService extends AbstractWorkerService<Securit
 
     @Override
     protected void postRun(SecurityAnalysisRunContext runContext, AtomicReference<ReportNode> rootReportNode, SecurityAnalysisResult ignoredResult) {
+        if (ignoredResult != null) {
+            runContext.setEnrichedResult(SecurityAnalysisPostprocessor.process(ignoredResult, runContext.getNetwork()));
+        }
         if (runContext.getReportInfos().reportUuid() != null) {
             logContingencyEquipmentsNotConnected(runContext);
             logContingencyEquipmentsNotFound(runContext);
@@ -248,9 +214,13 @@ public class SecurityAnalysisWorkerService extends AbstractWorkerService<Securit
 
     @Override
     protected void saveResult(Network network, AbstractResultContext<SecurityAnalysisRunContext> resultContext, SecurityAnalysisResult result) {
+        var enrichedResult = resultContext.getRunContext().getEnrichedResult();
+        if (enrichedResult == null) {
+            enrichedResult = SecurityAnalysisPostprocessor.process(result, network);
+        }
         resultService.insert(
                 resultContext.getResultUuid(),
-                SecurityAnalysisEnricher.enrich(result, network),
+                enrichedResult,
                 result.getPreContingencyResult().getStatus() == LoadFlowResult.ComponentResult.Status.CONVERGED
                         ? SecurityAnalysisStatus.CONVERGED
                         : SecurityAnalysisStatus.DIVERGED);

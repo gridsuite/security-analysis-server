@@ -8,14 +8,18 @@ package org.gridsuite.securityanalysis.server;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.powsybl.loadflow.LoadFlowParameters;
 import com.vladmihalcea.sql.SQLStatementCountValidator;
+import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
+import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
+import org.gridsuite.computation.dto.securityanalysis.PreparedSecurityAnalysisParameters;
 import org.gridsuite.computation.error.ComputationException;
 import org.gridsuite.securityanalysis.server.dto.parameters.ContingencyListsInfos;
-import org.gridsuite.securityanalysis.server.dto.parameters.LimitReductionsByVoltageLevel;
 import org.gridsuite.securityanalysis.server.dto.parameters.SecurityAnalysisParametersValues;
 import org.gridsuite.securityanalysis.server.entities.SecurityAnalysisParametersEntity;
 import org.gridsuite.securityanalysis.server.repositories.SecurityAnalysisParametersRepository;
 import org.gridsuite.securityanalysis.server.service.LimitReductionService;
+import org.gridsuite.securityanalysis.server.service.LoadFlowService;
 import org.gridsuite.securityanalysis.server.service.SecurityAnalysisParametersService;
 import org.gridsuite.securityanalysis.server.util.ContextConfigurationWithTestChannel;
 import org.gridsuite.securityanalysis.server.util.MatcherJson;
@@ -27,6 +31,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -38,6 +43,7 @@ import static org.gridsuite.computation.error.ComputationBusinessErrorCode.PARAM
 import static org.gridsuite.securityanalysis.server.util.DatabaseQueryUtils.assertRequestsCount;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -65,6 +71,9 @@ class SecurityAnalysisParametersControllerTest {
 
     @Autowired
     private SecurityAnalysisParametersService securityAnalysisParametersService;
+
+    @MockitoBean
+    private LoadFlowService loadFlowService;
 
     @Autowired
     private LimitReductionService limitReductionService;
@@ -253,6 +262,28 @@ class SecurityAnalysisParametersControllerTest {
                         content().contentType(MediaType.APPLICATION_JSON),
                         content().string(provider)
             );
+    }
+
+    @Test
+    void getPreparedParameters() throws Exception {
+        UUID loadFlowParametersUuid = UUID.randomUUID();
+        UUID securityParametersUuid = securityAnalysisParametersService.createParameters(SecurityAnalysisParametersValues.builder()
+                .provider(defaultProvider)
+                .build());
+        LoadFlowParameters loadFlowParameters = LoadFlowParameters.load();
+        when(loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, defaultProvider))
+                .thenReturn(new PreparedLoadFlowParameters(defaultProvider, loadFlowParameters));
+
+        MvcResult response = mockMvc.perform(get("/" + VERSION + "/parameters/prepared")
+                        .param("securityAnalysisParametersUuid", securityParametersUuid.toString())
+                        .param("loadFlowParametersUuid", loadFlowParametersUuid.toString()))
+                .andExpectAll(status().isOk(), content().contentType(MediaType.APPLICATION_JSON))
+                .andReturn();
+
+        PreparedSecurityAnalysisParameters prepared = objectMapper.readValue(response.getResponse().getContentAsString(), PreparedSecurityAnalysisParameters.class);
+        assertEquals(defaultProvider, prepared.provider());
+        assertNotNull(prepared.parameters().getLoadFlowParameters());
+        assertFalse(prepared.limitReductions().isEmpty());
     }
 
     @Test
