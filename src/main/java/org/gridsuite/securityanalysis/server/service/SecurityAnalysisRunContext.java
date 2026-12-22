@@ -6,17 +6,15 @@
  */
 package org.gridsuite.securityanalysis.server.service;
 
-import com.powsybl.commons.PowsyblException;
-import com.powsybl.commons.extensions.Extension;
 import com.powsybl.iidm.network.Network;
-import com.powsybl.loadflow.LoadFlowParameters;
-import com.powsybl.loadflow.LoadFlowProvider;
 import lombok.Getter;
 import lombok.Setter;
 import org.gridsuite.computation.dto.ReportInfos;
+import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
+import org.gridsuite.computation.dto.securityanalysis.EnrichedSecurityAnalysisResultDTO;
+import org.gridsuite.computation.securityanalysis.SecurityAnalysisPreprocessor;
 import org.gridsuite.computation.service.AbstractComputationRunContext;
 import org.gridsuite.securityanalysis.server.dto.ContingencyInfos;
-import org.gridsuite.securityanalysis.server.dto.LoadFlowParametersValues;
 import org.gridsuite.securityanalysis.server.dto.SecurityAnalysisParametersDTO;
 
 import java.util.List;
@@ -34,15 +32,18 @@ public class SecurityAnalysisRunContext extends AbstractComputationRunContext<Se
     @Setter
     private Network inMemoryNetwork;
 
+    @Setter
+    private EnrichedSecurityAnalysisResultDTO enrichedResult;
+
     public SecurityAnalysisRunContext(UUID networkUuid, String variantId,
-                                      String receiver, String provider, SecurityAnalysisParametersDTO parameters, LoadFlowParametersValues loadFlowParametersValues,
+                                      String receiver, String provider, SecurityAnalysisParametersDTO parameters, PreparedLoadFlowParameters loadFlowParameters,
                                       ReportInfos reportContext, String userId) {
         this(
                 networkUuid,
                 variantId,
                 receiver,
                 provider,
-                buildParameters(parameters, loadFlowParametersValues, provider),
+                buildParameters(parameters, loadFlowParameters),
                 new ReportInfos(reportContext.reportUuid(), reportContext.reporterId(), reportContext.computationType()),
                 userId
         );
@@ -55,24 +56,9 @@ public class SecurityAnalysisRunContext extends AbstractComputationRunContext<Se
     }
 
     private static SecurityAnalysisParametersDTO buildParameters(SecurityAnalysisParametersDTO parameters,
-                                                                 LoadFlowParametersValues loadFlowParametersValues,
-                                                                 String provider) {
-        Objects.requireNonNull(loadFlowParametersValues);
-        if (loadFlowParametersValues.getCommonParameters() == null) {
-            parameters.securityAnalysisParameters().setLoadFlowParameters(new LoadFlowParameters());
-        } else {
-            parameters.securityAnalysisParameters().setLoadFlowParameters(loadFlowParametersValues.getCommonParameters());
-        }
-
-        if (loadFlowParametersValues.getSpecificParameters() == null || loadFlowParametersValues.getSpecificParameters().isEmpty()) {
-            return parameters; // no specific LF params
-        }
-        LoadFlowProvider lfProvider = LoadFlowProvider.findAll().stream()
-                .filter(p -> p.getName().equals(provider))
-                .findFirst().orElseThrow(() -> new PowsyblException("Security analysis provider not found " + provider));
-        Extension<LoadFlowParameters> extension = lfProvider.loadSpecificParameters(loadFlowParametersValues.getSpecificParameters())
-                .orElseThrow(() -> new PowsyblException("Cannot add specific loadflow parameters with security analysis provider " + provider));
-        parameters.securityAnalysisParameters().getLoadFlowParameters().addExtension((Class) extension.getClass(), extension);
+                                                                 PreparedLoadFlowParameters loadFlowParameters) {
+        Objects.requireNonNull(loadFlowParameters);
+        SecurityAnalysisPreprocessor.prepareParameters(parameters.securityAnalysisParameters(), loadFlowParameters.parameters());
         return parameters;
     }
 }

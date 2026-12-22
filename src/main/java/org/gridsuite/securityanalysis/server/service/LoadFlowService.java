@@ -6,7 +6,7 @@
  */
 package org.gridsuite.securityanalysis.server.service;
 
-import org.gridsuite.securityanalysis.server.dto.LoadFlowParametersValues;
+import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -36,10 +36,10 @@ public class LoadFlowService {
         this.baseUri = baseUri;
     }
 
-    public LoadFlowParametersValues getLoadFlowParameters(UUID parametersUuid, String provider) {
-        String path = UriComponentsBuilder.fromPath(DELIMITER + LAODFLOW_API_VERSION + "/parameters/{parametersUuid}/values")
+    public PreparedLoadFlowParameters getLoadFlowParameters(UUID parametersUuid, String provider) {
+        String path = UriComponentsBuilder.fromPath(DELIMITER + LAODFLOW_API_VERSION + "/parameters/{parametersUuid}/prepared")
             .queryParam("provider", provider)
             .buildAndExpand(parametersUuid).toUriString();
-        return restClient.get().uri(baseUri + path).retrieve().body(LoadFlowParametersValues.class);
+        return restClient.get().uri(baseUri + path).retrieve().body(PreparedLoadFlowParameters.class);
     }
 }

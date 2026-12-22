@@ -6,6 +6,8 @@
  */
 package org.gridsuite.securityanalysis.server.service;
 
+import com.powsybl.loadflow.LoadFlowParameters;
+import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
 import org.gridsuite.computation.error.ComputationException;
 import org.gridsuite.securityanalysis.server.dto.SecurityAnalysisParametersDTO;
 import org.gridsuite.securityanalysis.server.dto.parameters.SecurityAnalysisParametersValues;
@@ -14,12 +16,15 @@ import org.gridsuite.securityanalysis.server.entities.SecurityAnalysisParameters
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
 import java.util.UUID;
 
 import static org.gridsuite.computation.error.ComputationBusinessErrorCode.PARAMETERS_NOT_FOUND;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * @author Caroline Jeandat {@literal <caroline.jeandat at rte-france.com>}
@@ -29,6 +34,9 @@ class SecurityAnalysisParametersServiceTest {
 
     @Autowired
     SecurityAnalysisParametersService securityAnalysisParametersService;
+
+    @MockitoBean
+    LoadFlowService loadFlowService;
 
     private static final UUID CONTINGENCY_LIST_ID = UUID.fromString("3f7c9e2a-8b41-4d6a-a1f3-9c5b72e8d4af");
     private static final UUID DEACTIVATED_CONTINGENCY_LIST_ID = UUID.fromString("b8a4f2c1-6d3e-4a9b-92f7-1e5c8d7a3b60");
@@ -70,5 +78,27 @@ class SecurityAnalysisParametersServiceTest {
                 .build();
         SecurityAnalysisParametersDTO parametersWithoutContingencyLists = securityAnalysisParametersService.toSecurityAnalysisParameters(entityWithoutContingencyLists);
         assertEquals(List.of(), parametersWithoutContingencyLists.contingencyListUuids());
+    }
+
+    @Test
+    void returnsPreparedParametersAndOnlyActivatedContingencies() {
+        UUID loadFlowParametersUuid = UUID.randomUUID();
+        UUID securityAnalysisParametersUuid = securityAnalysisParametersService.createParameters(SecurityAnalysisParametersValues.builder()
+                .provider("OpenLoadFlow")
+                .contingencyListsInfos(List.of(
+                        new org.gridsuite.securityanalysis.server.dto.parameters.ContingencyListsInfos(List.of(CONTINGENCY_LIST_ID), "active", true),
+                        new org.gridsuite.securityanalysis.server.dto.parameters.ContingencyListsInfos(List.of(DEACTIVATED_CONTINGENCY_LIST_ID), "inactive", false)))
+                .build());
+        LoadFlowParameters loadFlowParameters = LoadFlowParameters.load();
+        when(loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, "OpenLoadFlow"))
+                .thenReturn(new PreparedLoadFlowParameters("OpenLoadFlow", loadFlowParameters));
+
+        var prepared = securityAnalysisParametersService.getPreparedParameters(securityAnalysisParametersUuid, loadFlowParametersUuid).orElseThrow();
+
+        assertEquals("OpenLoadFlow", prepared.provider());
+        assertSame(loadFlowParameters, prepared.parameters().getLoadFlowParameters());
+        assertEquals(List.of(CONTINGENCY_LIST_ID), prepared.contingencyListUuids());
+        assertFalse(prepared.limitReductions().isEmpty());
+        verify(loadFlowService).getLoadFlowParameters(loadFlowParametersUuid, "OpenLoadFlow");
     }
 }

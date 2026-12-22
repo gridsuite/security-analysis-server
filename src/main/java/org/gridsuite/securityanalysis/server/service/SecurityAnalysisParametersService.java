@@ -9,10 +9,13 @@ package org.gridsuite.securityanalysis.server.service;
 import com.powsybl.security.SecurityAnalysisParameters;
 import lombok.NonNull;
 import org.gridsuite.computation.dto.ReportInfos;
+import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
+import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
+import org.gridsuite.computation.dto.securityanalysis.PreparedSecurityAnalysisParameters;
 import org.gridsuite.computation.error.ComputationException;
+import org.gridsuite.computation.securityanalysis.SecurityAnalysisPreprocessor;
 import org.gridsuite.securityanalysis.server.dto.*;
 import org.gridsuite.securityanalysis.server.dto.parameters.ContingencyListsInfos;
-import org.gridsuite.securityanalysis.server.dto.parameters.LimitReductionsByVoltageLevel;
 import org.gridsuite.securityanalysis.server.dto.parameters.SecurityAnalysisParametersValues;
 import org.gridsuite.securityanalysis.server.entities.SecurityAnalysisParametersEntity;
 import org.gridsuite.securityanalysis.server.repositories.SecurityAnalysisParametersRepository;
@@ -61,9 +64,9 @@ public class SecurityAnalysisParametersService {
 
         String provider = securityAnalysisParametersEntity.map(SecurityAnalysisParametersEntity::getProvider).orElse(null);
         String providerToUse = provider != null ? provider : defaultProvider;
-        LoadFlowParametersValues loadFlowParametersValues = null;
+        PreparedLoadFlowParameters loadFlowParameters = null;
         if (runContextParametersInfos.getLoadFlowParametersUuid() != null) {
-            loadFlowParametersValues = loadFlowService.getLoadFlowParameters(runContextParametersInfos.getLoadFlowParametersUuid(), providerToUse);
+            loadFlowParameters = loadFlowService.getLoadFlowParameters(runContextParametersInfos.getLoadFlowParametersUuid(), providerToUse);
         }
 
         SecurityAnalysisParametersDTO parameters = toSecurityAnalysisParameters(securityAnalysisParametersEntity.orElse(null));
@@ -73,9 +76,26 @@ public class SecurityAnalysisParametersService {
                 receiver,
                 providerToUse,
                 parameters,
-                loadFlowParametersValues,
+                loadFlowParameters,
                 new ReportInfos(reportInfos.reportUuid(), reportInfos.reporterId(), reportInfos.computationType()),
                 userId);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<PreparedSecurityAnalysisParameters> getPreparedParameters(UUID securityAnalysisParametersUuid, UUID loadFlowParametersUuid) {
+        Optional<SecurityAnalysisParametersEntity> entity = securityAnalysisParametersUuid == null
+                ? Optional.empty()
+                : securityAnalysisParametersRepository.findById(securityAnalysisParametersUuid);
+        if (securityAnalysisParametersUuid != null && entity.isEmpty()) {
+            return Optional.empty();
+        }
+        String provider = entity.map(SecurityAnalysisParametersEntity::getProvider).filter(Objects::nonNull).orElse(defaultProvider);
+        PreparedLoadFlowParameters loadFlowParameters = loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, provider);
+        SecurityAnalysisParametersDTO values = toSecurityAnalysisParameters(entity.orElse(null));
+        SecurityAnalysisPreprocessor.prepareParameters(values.securityAnalysisParameters(), loadFlowParameters.parameters());
+        List<LimitReductionsByVoltageLevel> limitReductions = limitReductionService.createLimitReductions(values.limitReductions());
+        return Optional.of(new PreparedSecurityAnalysisParameters(provider, values.securityAnalysisParameters(),
+                values.contingencyListUuids(), limitReductions));
     }
 
     public SecurityAnalysisParametersDTO toSecurityAnalysisParameters(SecurityAnalysisParametersEntity entity) {

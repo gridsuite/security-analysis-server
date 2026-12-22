@@ -22,7 +22,7 @@ import com.powsybl.security.results.NetworkResult;
 import com.powsybl.security.results.PostContingencyResult;
 import org.gridsuite.computation.dto.ResourceFilterDTO;
 import org.gridsuite.computation.error.ComputationException;
-import org.gridsuite.computation.utils.SecurityAnalysisEnricher;
+import org.gridsuite.computation.securityanalysis.SecurityAnalysisPostprocessor;
 import org.gridsuite.computation.utils.SpecificationUtils;
 import org.gridsuite.securityanalysis.server.dto.ContingencyResultDTO;
 import org.gridsuite.securityanalysis.server.dto.SecurityAnalysisStatus;
@@ -79,7 +79,7 @@ class FindContingenciesTest {
     @BeforeAll
     void setUp() {
         // network store service mocking
-        resultEntity = SecurityAnalysisResultEntity.toEntity(UUID.randomUUID(), SecurityAnalysisEnricher.enrich(RESULT_WITH_LIMIT_VIOLATIONS_ON_BOTH_SIDES, getNetwork()),
+        resultEntity = SecurityAnalysisResultEntity.toEntity(UUID.randomUUID(), SecurityAnalysisPostprocessor.process(RESULT_WITH_LIMIT_VIOLATIONS_ON_BOTH_SIDES, getNetwork()),
             SecurityAnalysisStatus.CONVERGED);
         securityAnalysisResultRepository.save(resultEntity);
     }
@@ -142,7 +142,7 @@ class FindContingenciesTest {
                 createPostContingencyResult(contingencyId2, "element-3", "element-4")
             )
         );
-        securityAnalysisResultService.insert(resultUuid, SecurityAnalysisEnricher.enrich(securityAnalysisResult, getNetwork()), SecurityAnalysisStatus.CONVERGED);
+        securityAnalysisResultService.insert(resultUuid, SecurityAnalysisPostprocessor.process(securityAnalysisResult, getNetwork()), SecurityAnalysisStatus.CONVERGED);
 
         ResourceFilterDTO globalFilter = new ResourceFilterDTO(
             ResourceFilterDTO.DataType.TEXT,
@@ -192,7 +192,7 @@ class FindContingenciesTest {
                 createPostContingencyResultWithFailedStatus(contingencyId2, "element-3", "element-4")
             )
         );
-        securityAnalysisResultService.insert(resultUuid, SecurityAnalysisEnricher.enrich(securityAnalysisResult, getNetwork()), SecurityAnalysisStatus.CONVERGED);
+        securityAnalysisResultService.insert(resultUuid, SecurityAnalysisPostprocessor.process(securityAnalysisResult, getNetwork()), SecurityAnalysisStatus.CONVERGED);
 
         ResourceFilterDTO globalFilter = new ResourceFilterDTO(
             ResourceFilterDTO.DataType.TEXT,
@@ -223,7 +223,7 @@ class FindContingenciesTest {
             LoadFlowResult.ComponentResult.Status.CONVERGED,
             List.of(createPostContingencyResultWithFailedStatus("not-converged"))
         );
-        securityAnalysisResultService.insert(resultUuid, SecurityAnalysisEnricher.enrich(securityAnalysisResult, getNetwork()), SecurityAnalysisStatus.CONVERGED);
+        securityAnalysisResultService.insert(resultUuid, SecurityAnalysisPostprocessor.process(securityAnalysisResult, getNetwork()), SecurityAnalysisStatus.CONVERGED);
 
         ResourceFilterDTO emptySideFilter = new ResourceFilterDTO(
             ResourceFilterDTO.DataType.TEXT,

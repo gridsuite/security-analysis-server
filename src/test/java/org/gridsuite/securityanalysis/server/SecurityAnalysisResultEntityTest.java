@@ -20,8 +20,8 @@ import com.powsybl.security.results.NetworkResult;
 import com.powsybl.security.results.PostContingencyResult;
 import org.gridsuite.computation.dto.securityanalysis.EnrichedSecurityAnalysisResultDTO;
 import org.gridsuite.computation.dto.securityanalysis.LimitViolationEnrichmentDTO;
+import org.gridsuite.computation.securityanalysis.SecurityAnalysisPostprocessor;
 import org.gridsuite.computation.utils.ComputationResultUtils;
-import org.gridsuite.computation.utils.SecurityAnalysisEnricher;
 import org.gridsuite.securityanalysis.server.dto.SecurityAnalysisStatus;
 import org.gridsuite.securityanalysis.server.entities.ContingencyLimitViolationEntity;
 import org.gridsuite.securityanalysis.server.entities.SecurityAnalysisResultEntity;
@@ -50,7 +50,7 @@ class SecurityAnalysisResultEntityTest {
             List.of()
         );
 
-        var enriched = SecurityAnalysisEnricher.enrich(securityAnalysisResult, SecurityAnalysisProviderMock.getNetwork());
+        var enriched = SecurityAnalysisPostprocessor.process(securityAnalysisResult, SecurityAnalysisProviderMock.getNetwork());
         SecurityAnalysisResultEntity entity = SecurityAnalysisResultEntity.toEntity(UUID.randomUUID(), enriched, SecurityAnalysisStatus.CONVERGED);
 
         assertThat(entity.getSubjectLimitViolations()).hasSize(1);
@@ -74,7 +74,7 @@ class SecurityAnalysisResultEntityTest {
             ))
         );
 
-        var enriched = SecurityAnalysisEnricher.enrich(securityAnalysisResult, SecurityAnalysisProviderMock.getNetwork());
+        var enriched = SecurityAnalysisPostprocessor.process(securityAnalysisResult, SecurityAnalysisProviderMock.getNetwork());
         SecurityAnalysisResultEntity entity = SecurityAnalysisResultEntity.toEntity(UUID.randomUUID(), enriched, SecurityAnalysisStatus.CONVERGED);
 
         List<ContingencyLimitViolationEntity> contingencyLimitViolations = entity.getContingencies().getFirst().getContingencyLimitViolations();
