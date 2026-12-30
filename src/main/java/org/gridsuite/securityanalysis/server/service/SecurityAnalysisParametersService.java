@@ -9,11 +9,10 @@ package org.gridsuite.securityanalysis.server.service;
 import com.powsybl.security.SecurityAnalysisParameters;
 import lombok.NonNull;
 import org.gridsuite.computation.dto.ReportInfos;
+import org.gridsuite.computation.dto.limitreduction.LimitReductionsByVoltageLevel;
 import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
-import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
 import org.gridsuite.computation.dto.securityanalysis.PreparedSecurityAnalysisParameters;
 import org.gridsuite.computation.error.ComputationException;
-import org.gridsuite.computation.securityanalysis.SecurityAnalysisPreprocessor;
 import org.gridsuite.securityanalysis.server.dto.*;
 import org.gridsuite.securityanalysis.server.dto.parameters.ContingencyListsInfos;
 import org.gridsuite.securityanalysis.server.dto.parameters.SecurityAnalysisParametersValues;
@@ -66,7 +65,7 @@ public class SecurityAnalysisParametersService {
         String providerToUse = provider != null ? provider : defaultProvider;
         PreparedLoadFlowParameters loadFlowParameters = null;
         if (runContextParametersInfos.getLoadFlowParametersUuid() != null) {
-            loadFlowParameters = loadFlowService.getLoadFlowParameters(runContextParametersInfos.getLoadFlowParametersUuid(), providerToUse);
+            loadFlowParameters = loadFlowService.getLoadFlowParameters(runContextParametersInfos.getLoadFlowParametersUuid(), providerToUse, false);
         }
 
         SecurityAnalysisParametersDTO parameters = toSecurityAnalysisParameters(securityAnalysisParametersEntity.orElse(null));
@@ -90,9 +89,9 @@ public class SecurityAnalysisParametersService {
             return Optional.empty();
         }
         String provider = entity.map(SecurityAnalysisParametersEntity::getProvider).filter(Objects::nonNull).orElse(defaultProvider);
-        PreparedLoadFlowParameters loadFlowParameters = loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, provider);
+        PreparedLoadFlowParameters loadFlowParameters = loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, provider, false);
         SecurityAnalysisParametersDTO values = toSecurityAnalysisParameters(entity.orElse(null));
-        SecurityAnalysisPreprocessor.prepareParameters(values.securityAnalysisParameters(), loadFlowParameters.parameters());
+        values.securityAnalysisParameters().setLoadFlowParameters(loadFlowParameters.parameters());
         List<LimitReductionsByVoltageLevel> limitReductions = limitReductionService.createLimitReductions(values.limitReductions());
         return Optional.of(new PreparedSecurityAnalysisParameters(provider, values.securityAnalysisParameters(),
                 values.contingencyListUuids(), limitReductions));

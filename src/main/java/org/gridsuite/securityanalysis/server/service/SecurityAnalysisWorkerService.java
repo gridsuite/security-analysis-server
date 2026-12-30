@@ -23,6 +23,7 @@ import com.powsybl.ws.commons.error.PowsyblWsProblemDetail;
 import org.gridsuite.computation.securityanalysis.SecurityAnalysisPostprocessor;
 import org.gridsuite.computation.securityanalysis.SecurityAnalysisPreprocessor;
 import org.gridsuite.computation.service.*;
+import org.gridsuite.computation.utils.LimitReductionUtils;
 import org.gridsuite.securityanalysis.server.PropertyServerNameProvider;
 import org.gridsuite.securityanalysis.server.dto.ContingencyInfos;
 import org.gridsuite.securityanalysis.server.dto.SecurityAnalysisParametersDTO;
@@ -113,7 +114,8 @@ public class SecurityAnalysisWorkerService extends AbstractWorkerService<Securit
         SecurityAnalysis.Runner securityAnalysisRunner = securityAnalysisFactorySupplier.apply(provider);
         String variantId = runContext.getVariantId() != null ? runContext.getVariantId() : VariantManagerConstants.INITIAL_VARIANT_ID;
 
-        List<LimitReduction> limitReductions = createLimitReductions(runContext);
+        List<LimitReduction> limitReductions = LimitReductionUtils.toPowsyblLimitReductions(
+                limitReductionService.createLimitReductions(runContext.getParameters().limitReductions()));
 
         SecurityAnalysisRunParameters runParameters = SecurityAnalysisPreprocessor.prepareRunParameters(
                 runContext.getParameters().securityAnalysisParameters(), limitReductions)
@@ -128,11 +130,6 @@ public class SecurityAnalysisWorkerService extends AbstractWorkerService<Securit
                         n -> contingencies,
                         runParameters)
                 .thenApply(SecurityAnalysisReport::getResult);
-    }
-
-    private List<LimitReduction> createLimitReductions(SecurityAnalysisRunContext runContext) {
-        return SecurityAnalysisPreprocessor.createLimitReductions(
-                limitReductionService.createLimitReductions(runContext.getParameters().limitReductions()));
     }
 
     @Override

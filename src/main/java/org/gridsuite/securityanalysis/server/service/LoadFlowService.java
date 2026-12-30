@@ -36,9 +36,10 @@ public class LoadFlowService {
         this.baseUri = baseUri;
     }
 
-    public PreparedLoadFlowParameters getLoadFlowParameters(UUID parametersUuid, String provider) {
+    public PreparedLoadFlowParameters getLoadFlowParameters(UUID parametersUuid, String provider, boolean usePlatformDefaults) {
         String path = UriComponentsBuilder.fromPath(DELIMITER + LAODFLOW_API_VERSION + "/parameters/{parametersUuid}/prepared")
             .queryParam("provider", provider)
+            .queryParam("usePlatformDefaults", usePlatformDefaults)
             .buildAndExpand(parametersUuid).toUriString();
         return restClient.get().uri(baseUri + path).retrieve().body(PreparedLoadFlowParameters.class);
     }

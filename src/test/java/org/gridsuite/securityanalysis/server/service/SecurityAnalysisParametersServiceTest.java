@@ -7,8 +7,10 @@
 package org.gridsuite.securityanalysis.server.service;
 
 import com.powsybl.loadflow.LoadFlowParameters;
+import org.gridsuite.computation.dto.ReportInfos;
 import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
 import org.gridsuite.computation.error.ComputationException;
+import org.gridsuite.securityanalysis.server.dto.RunContextParametersInfos;
 import org.gridsuite.securityanalysis.server.dto.SecurityAnalysisParametersDTO;
 import org.gridsuite.securityanalysis.server.dto.parameters.SecurityAnalysisParametersValues;
 import org.gridsuite.securityanalysis.server.entities.ParametersContingencyListEntity;
@@ -81,6 +83,23 @@ class SecurityAnalysisParametersServiceTest {
     }
 
     @Test
+    void nativeRunRequestsProviderDefaults() {
+        UUID loadFlowParametersUuid = UUID.randomUUID();
+        UUID securityAnalysisParametersUuid = securityAnalysisParametersService.createParameters(SecurityAnalysisParametersValues.builder()
+                .provider("OpenLoadFlow")
+                .build());
+        LoadFlowParameters loadFlowParameters = new LoadFlowParameters().setTransformerVoltageControlOn(true);
+        when(loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, "OpenLoadFlow", false))
+                .thenReturn(new PreparedLoadFlowParameters("OpenLoadFlow", loadFlowParameters));
+
+        SecurityAnalysisRunContext context = securityAnalysisParametersService.createRunContext(
+                UUID.randomUUID(), null, new RunContextParametersInfos(securityAnalysisParametersUuid, loadFlowParametersUuid),
+                "receiver", new ReportInfos(null, null, "securityAnalysis"), "user");
+
+        assertSame(loadFlowParameters, context.getParameters().securityAnalysisParameters().getLoadFlowParameters());
+    }
+
+    @Test
     void returnsPreparedParametersAndOnlyActivatedContingencies() {
         UUID loadFlowParametersUuid = UUID.randomUUID();
         UUID securityAnalysisParametersUuid = securityAnalysisParametersService.createParameters(SecurityAnalysisParametersValues.builder()
@@ -89,16 +108,17 @@ class SecurityAnalysisParametersServiceTest {
                         new org.gridsuite.securityanalysis.server.dto.parameters.ContingencyListsInfos(List.of(CONTINGENCY_LIST_ID), "active", true),
                         new org.gridsuite.securityanalysis.server.dto.parameters.ContingencyListsInfos(List.of(DEACTIVATED_CONTINGENCY_LIST_ID), "inactive", false)))
                 .build());
-        LoadFlowParameters loadFlowParameters = LoadFlowParameters.load();
-        when(loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, "OpenLoadFlow"))
+        LoadFlowParameters loadFlowParameters = LoadFlowParameters.load().setTransformerVoltageControlOn(true);
+        when(loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, "OpenLoadFlow", false))
                 .thenReturn(new PreparedLoadFlowParameters("OpenLoadFlow", loadFlowParameters));
 
         var prepared = securityAnalysisParametersService.getPreparedParameters(securityAnalysisParametersUuid, loadFlowParametersUuid).orElseThrow();
 
         assertEquals("OpenLoadFlow", prepared.provider());
         assertSame(loadFlowParameters, prepared.parameters().getLoadFlowParameters());
+        assertTrue(prepared.parameters().getLoadFlowParameters().isTransformerVoltageControlOn());
         assertEquals(List.of(CONTINGENCY_LIST_ID), prepared.contingencyListUuids());
         assertFalse(prepared.limitReductions().isEmpty());
-        verify(loadFlowService).getLoadFlowParameters(loadFlowParametersUuid, "OpenLoadFlow");
+        verify(loadFlowService).getLoadFlowParameters(loadFlowParametersUuid, "OpenLoadFlow", false);
     }
 }

@@ -15,7 +15,6 @@ import com.powsybl.loadflow.json.LoadFlowParametersJsonModule;
 import com.powsybl.security.json.SecurityAnalysisJsonModule;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.web.client.RestClient;
@@ -25,16 +24,8 @@ public class RestClientConfig {
 
     @Bean
     public RestClient restClient(RestClient.Builder builder) {
-        return builder.configureMessageConverters(convertersBuilder ->
-            convertersBuilder.configureMessageConvertersList(httpMessageConverters -> {
-                for (int i = 0; i < httpMessageConverters.size(); i++) {
-                    final HttpMessageConverter<?> httpMessageConverter = httpMessageConverters.get(i);
-                    if (httpMessageConverter instanceof MappingJackson2HttpMessageConverter) {
-                        httpMessageConverters.set(i, mappingJackson2HttpMessageConverter());
-                    }
-                }
-            })
-        ).build();
+        return builder.configureMessageConverters(convertersBuilder -> convertersBuilder.withJsonConverter(mappingJackson2HttpMessageConverter()))
+                .build();
     }
 
     public MappingJackson2HttpMessageConverter mappingJackson2HttpMessageConverter() {

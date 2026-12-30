@@ -11,7 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
+import org.gridsuite.computation.dto.limitreduction.LimitReductionsByVoltageLevel;
 import org.gridsuite.securityanalysis.server.entities.SecurityAnalysisParametersEntity;
 
 import java.util.ArrayList;

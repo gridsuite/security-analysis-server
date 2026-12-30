@@ -12,7 +12,6 @@ import lombok.Setter;
 import org.gridsuite.computation.dto.ReportInfos;
 import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
 import org.gridsuite.computation.dto.securityanalysis.EnrichedSecurityAnalysisResultDTO;
-import org.gridsuite.computation.securityanalysis.SecurityAnalysisPreprocessor;
 import org.gridsuite.computation.service.AbstractComputationRunContext;
 import org.gridsuite.securityanalysis.server.dto.ContingencyInfos;
 import org.gridsuite.securityanalysis.server.dto.SecurityAnalysisParametersDTO;
@@ -58,7 +57,7 @@ public class SecurityAnalysisRunContext extends AbstractComputationRunContext<Se
     private static SecurityAnalysisParametersDTO buildParameters(SecurityAnalysisParametersDTO parameters,
                                                                  PreparedLoadFlowParameters loadFlowParameters) {
         Objects.requireNonNull(loadFlowParameters);
-        SecurityAnalysisPreprocessor.prepareParameters(parameters.securityAnalysisParameters(), loadFlowParameters.parameters());
+        parameters.securityAnalysisParameters().setLoadFlowParameters(loadFlowParameters.parameters());
         return parameters;
     }
 }

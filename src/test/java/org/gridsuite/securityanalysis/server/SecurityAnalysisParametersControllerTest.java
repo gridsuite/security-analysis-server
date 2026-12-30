@@ -10,8 +10,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.powsybl.loadflow.LoadFlowParameters;
 import com.vladmihalcea.sql.SQLStatementCountValidator;
+import org.gridsuite.computation.dto.limitreduction.LimitReductionsByVoltageLevel;
 import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
-import org.gridsuite.computation.dto.securityanalysis.LimitReductionsByVoltageLevel;
 import org.gridsuite.computation.dto.securityanalysis.PreparedSecurityAnalysisParameters;
 import org.gridsuite.computation.error.ComputationException;
 import org.gridsuite.securityanalysis.server.dto.parameters.ContingencyListsInfos;
@@ -271,7 +271,7 @@ class SecurityAnalysisParametersControllerTest {
                 .provider(defaultProvider)
                 .build());
         LoadFlowParameters loadFlowParameters = LoadFlowParameters.load();
-        when(loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, defaultProvider))
+        when(loadFlowService.getLoadFlowParameters(loadFlowParametersUuid, defaultProvider, true))
                 .thenReturn(new PreparedLoadFlowParameters(defaultProvider, loadFlowParameters));
 
         MvcResult response = mockMvc.perform(get("/" + VERSION + "/parameters/prepared")

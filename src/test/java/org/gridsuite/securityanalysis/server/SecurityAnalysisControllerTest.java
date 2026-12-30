@@ -23,6 +23,7 @@ import com.powsybl.loadflow.LoadFlowResult;
 import com.powsybl.network.store.client.NetworkStoreService;
 import com.powsybl.network.store.client.PreloadingStrategy;
 import com.powsybl.network.store.iidm.impl.NetworkFactoryImpl;
+import com.powsybl.openloadflow.OpenLoadFlowParameters;
 import com.powsybl.security.SecurityAnalysis;
 import com.powsybl.security.SecurityAnalysisParameters;
 import com.powsybl.security.SecurityAnalysisProvider;
@@ -31,6 +32,7 @@ import com.vladmihalcea.sql.SQLStatementCountValidator;
 import org.assertj.core.api.Assertions;
 import org.gridsuite.computation.dto.GlobalFilter;
 import org.gridsuite.computation.dto.ResourceFilterDTO;
+import org.gridsuite.computation.dto.loadflow.PreparedLoadFlowParameters;
 import org.gridsuite.computation.dto.securityanalysis.EnrichedSecurityAnalysisResultDTO;
 import org.gridsuite.computation.dto.securityanalysis.LimitViolationEnrichmentDTO;
 import org.gridsuite.computation.securityanalysis.SecurityAnalysisPostprocessor;
@@ -215,12 +217,14 @@ class SecurityAnalysisControllerTest {
 
         // mock loadFlow parameters
         loadFlowService.setLoadFlowServiceBaseUri(wireMockServer.baseUrl());
-        LoadFlowParametersValues loadFlowParametersValues = LoadFlowParametersValues.builder()
-            .commonParameters(LoadFlowParameters.load())
-            .specificParameters(Map.of("reactiveRangeCheckMode", "TARGET_P", "plausibleActivePowerLimit", "5000.0"))
-            .build();
-        wireMockServer.stubFor(WireMock.get(WireMock.urlMatching("/v1/parameters/.*/values\\?provider=.*"))
-            .willReturn(WireMock.ok().withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE).withBody(mapper.writeValueAsString(loadFlowParametersValues))));
+        LoadFlowParameters loadFlowParameters = LoadFlowParameters.load();
+        OpenLoadFlowParameters extension = OpenLoadFlowParameters.load(Map.of("reactiveRangeCheckMode", "TARGET_P", "plausibleActivePowerLimit", "5000.0"));
+        loadFlowParameters.addExtension(OpenLoadFlowParameters.class, extension);
+        PreparedLoadFlowParameters prepared = new PreparedLoadFlowParameters("OpenLoadFlow", loadFlowParameters);
+        wireMockServer.stubFor(WireMock.get(WireMock.urlPathMatching("/v1/parameters/.*/prepared"))
+            .withQueryParam("provider", WireMock.matching(".+"))
+            .withQueryParam("usePlatformDefaults", WireMock.equalTo("false"))
+            .willReturn(WireMock.ok().withHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE).withBody(mapper.writeValueAsString(prepared))));
 
         wireMockServer.stubFor(WireMock.get(WireMock.urlMatching("/v1/filters/metadata\\?ids=" + LIST_FILTER_ID))
                 .willReturn(WireMock.ok()
