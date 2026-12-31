@@ -56,7 +56,7 @@
         <sonar.organization>gridsuite</sonar.organization>
         <sonar.projectKey>org.gridsuite:security-analysis-server</sonar.projectKey>
         <!-- FIXME: to be removed at next gridsuite-dependencies upgrade  -->
-        <gridsuite-filter.version>2.0.0</gridsuite-filter.version>
+        <gridsuite-filter.version>2.1.0</gridsuite-filter.version>
     </properties>
 
     <build>
